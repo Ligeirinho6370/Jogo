@@ -1,0 +1,464 @@
+________________MiniGame_________________
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Ache o Dragão Flamejante</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: radial-gradient(circle, #2b0f0f, #000);
+    color: white;
+    text-align: center;
+}
+
+h1 {
+    color: orange;
+    text-shadow: 0 0 10px red;
+}
+
+/* BOTÕES */
+.menu button, #start, #muteBtn {
+    margin: 5px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    color: white;
+}
+
+.facil { background: green; }
+.medio { background: blue; }
+.dificil { background: orange; }
+.hardcore { background: purple; }
+
+/* GRID */
+#grid {
+    display: grid;
+    justify-content: center;
+    margin-top: 20px;
+    gap: 4px;
+    position: relative;
+}
+
+.cell {
+    width: 40px;
+    height: 40px;
+    background: #333;
+    border: 1px solid #444;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cell:hover {
+    background: #3a3a3a;
+}
+
+/* DRAGÃO */
+.dragao {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 0 10px purple) drop-shadow(0 0 20px black);
+    animation: surgir 0.3s ease, pulsar 1.5s infinite respirar 1.5s infinite ease-in-out,
+               aparecer 0.4s ease,
+               fogoGlow 1.5s infinite;
+}
+
+@keyframes respirar {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+@keyframes aparecer {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fogoGlow {
+    0% { filter: drop-shadow(0 0 5px orange); }
+    50% { filter: drop-shadow(0 0 15px red); }
+    100% { filter: drop-shadow(0 0 5px orange); }
+}
+@keyframes surgir {
+    0% { transform: scale(0.3); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pulsar {
+    0% { filter: drop-shadow(0 0 5px purple); }
+    50% { filter: drop-shadow(0 0 20px violet); }
+    100% { filter: drop-shadow(0 0 5px purple); }
+}
+
+/* PAINEL */
+.panel {
+    background: rgba(0,0,0,0.6);
+    padding: 10px;
+    margin: 10px auto;
+    border-radius: 10px;
+    width: 300px;
+}
+
+/* BOTÃO START */
+#start {
+    background: linear-gradient(45deg, orange, red);
+    border: none;
+    padding: 15px 30px;
+    font-size: 18px;
+    margin-top: 10px;
+    cursor: pointer;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 0 10px red;
+}
+
+/* DICA */
+#dica {
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+/* Aura */
+.sombraAura {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle, rgba(120,0,255,0.7), transparent);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: aura 0.4s ease;
+}
+
+@keyframes aura {
+    from { transform: scale(0.5); opacity: 0.8; }
+    to { transform: scale(2); opacity: 0; }
+}
+
+/* RECOMPENSA */
+#rewardScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+.rewardBox {
+    background: #1a1a1a;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 0 20px orange;
+}
+
+#rewardItem {
+    font-size: 50px;
+    margin: 15px;
+    animation: drop 0.5s ease;
+}
+
+@keyframes drop {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.comum { color: white; }
+.raro { color: #00ccff; }
+.epico { color: violet; }
+.lendario { color: gold; }
+
+</style>
+</head>
+
+<body>
+
+<h1>🔥 Ache o Dragão Flamejante🔥</h1>
+
+<div class="menu">
+    <button class="facil" onclick="setMode('facil')">Fácil</button>
+    <button class="medio" onclick="setMode('medio')">Médio</button>
+    <button class="dificil" onclick="setMode('dificil')">Difícil</button>
+    <button class="hardcore" onclick="setMode('hardcore')">Hardcore</button>
+</div>
+
+<div class="panel">
+    <div>Tentativas: <span id="tentativas">3</span></div>
+    <div id="dica"></div>
+</div>
+
+<button id="start" onclick="startGame()">INICIAR</button>
+<button id="muteBtn" onclick="toggleSom()">🔊 Som ON</button>
+
+<div id="grid"></div>
+
+<!-- TELA DE RECOMPENSA -->
+<div id="rewardScreen">
+    <div class="rewardBox">
+        <h2>🎉 Você venceu!</h2>
+        <div id="rewardItem"></div>
+        <p id="rewardText"></p>
+        <button onclick="fecharReward()">OK</button>
+    </div>
+</div>
+
+<script>
+// CONFIG
+let tamanho = 5;
+let posicaoDragao = 0;
+let tentativas = 3;
+let jogoAtivo = false;
+let modoAtual = "facil";
+let somAtivo = true;
+
+// SUA IMAGEM (já embutida pode ser trocada)
+const dragaoIMG = "https://i.imgur.com/4AiXzf8.png";
+
+// SONS
+const somErro = new Audio("https://www.soundjay.com/button/sounds/button-10.mp3");
+const somVitoria = new Audio("https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3");
+const somTeleport = new Audio("https://www.soundjay.com/button/sounds/button-16.mp3");
+const somRugidoProximo = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_dragon_roar.mp3");
+const suspense = new Audio("https://cdn.pixabay.com/audio/2022/10/16/audio_suspense_dark.mp3");
+
+suspense.loop = true;
+suspense.volume = 0;
+
+// MÚSICAS
+const musicaFacil = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_easy.mp3");
+const musicaMedio = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_medium.mp3");
+const musicaDificil = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_action.mp3");
+const musicaHardcore = new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_dark_epic.mp3");
+
+let musicaAtual = null;
+
+[musicaFacil, musicaMedio, musicaDificil, musicaHardcore].forEach(m=>{
+m.loop=true; m.volume=0.4;
+});
+
+// FUNÇÕES DE SOM
+function fadeAudio(audio, target, duration=500){
+let step=(target-audio.volume)/(duration/50);
+let f=setInterval(()=>{
+audio.volume+=step;
+if((step>0 && audio.volume>=target)||(step<0 && audio.volume<=target)){
+audio.volume=target; clearInterval(f);
+}},50);
+}
+
+function tocarMusica(){
+if(musicaAtual){fadeAudio(musicaAtual,0,300); setTimeout(()=>musicaAtual.pause(),300);}
+if(!somAtivo) return;
+
+if(modoAtual==="facil") musicaAtual=musicaFacil;
+else if(modoAtual==="medio") musicaAtual=musicaMedio;
+else if(modoAtual==="dificil") musicaAtual=musicaDificil;
+else musicaAtual=musicaHardcore;
+
+musicaAtual.volume=0;
+musicaAtual.play();
+fadeAudio(musicaAtual,0.4,500);
+
+if(modoAtual==="hardcore") musicaAtual.playbackRate=1.2;
+}
+
+function toggleSom(){
+somAtivo=!somAtivo;
+document.getElementById("muteBtn").innerText = somAtivo?"🔊 Som ON":"🔇 Som OFF";
+
+if(!somAtivo){
+if(musicaAtual) musicaAtual.pause();
+suspense.pause();
+}else{
+tocarMusica();
+}
+}
+
+// GRID
+function setMode(m){
+modoAtual=m;
+if(m==="facil") tamanho=5;
+if(m==="medio") tamanho=7;
+if(m==="dificil") tamanho=9;
+if(m==="hardcore") tamanho=12;
+}
+
+function criarGrid(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+grid.style.gridTemplateColumns=`repeat(${tamanho},40px)`;
+
+    for (let i = 0; i < tamanho * tamanho; i++) {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.addEventListener("click", () => clicar(i, cell));
+        grid.appendChild(cell);
+    }
+}
+
+// DISTÂNCIA
+function calcularDistancia(i1,i2){
+let x1=i1%tamanho, y1=Math.floor(i1/tamanho);
+let x2=i2%tamanho, y2=Math.floor(i2/tamanho);
+return Math.sqrt((x1-x2)**2+(y1-y2)**2);
+}
+
+// IA + EFEITOS
+function mostrarDragao(){
+const grid=document.getElementById("grid");
+const cells=document.querySelectorAll(".cell");
+
+let tempo=0, intervalo=modoAtual==="hardcore"?80:150;
+let posFalsa=Math.floor(Math.random()*cells.length), count=0;
+
+let anim=setInterval(()=>{
+cells.forEach(c=>c.innerHTML="");
+
+let novaPos;
+
+if(tempo<1200){
+if(count<3){novaPos=posFalsa; count++;}
+else{novaPos=Math.floor(Math.random()*cells.length); posFalsa=novaPos; count=0;}
+}else{
+novaPos=Math.floor(Math.random()*cells.length);
+}
+
+// aura
+let rect=cells[novaPos].getBoundingClientRect();
+let gRect=grid.getBoundingClientRect();
+let aura=document.createElement("div");
+aura.className="sombraAura";
+aura.style.left=(rect.left-gRect.left)+"px";
+aura.style.top=(rect.top-gRect.top)+"px";
+grid.appendChild(aura);
+setTimeout(()=>aura.remove(),400);
+
+posicaoDragao=novaPos;
+cells[novaPos].innerHTML=`<img src="${dragaoIMG}" class="dragao">`;
+
+if(somAtivo){somTeleport.currentTime=0; somTeleport.play();}
+
+tempo+=intervalo;
+
+if(tempo>=2000){
+clearInterval(anim);
+cells[novaPos].innerHTML="";
+jogoAtivo=true;
+}
+
+},intervalo);
+}
+
+// CLICK
+function clicar(index, cell) {
+    if (!jogoAtivo || tentativas <= 0) return;
+
+let dist=calcularDistancia(index,posicaoDragao);
+
+if(index===posicaoDragao){
+cell.innerHTML=`<img src="${dragaoIMG}" class="dragao">`;
+if(somAtivo) somVitoria.play();
+document.getElementById("rewardScreen").style.display="flex";
+jogoAtivo=false;
+}else{
+cell.innerHTML="❌";
+tentativas--;
+document.getElementById("tentativas").innerText=tentativas;
+
+        let dist = calcularDistancia(index, posicaoDragao);
+
+        if (dist < 2) {
+            document.getElementById("dica").innerText = "🔥 Muito quente!";
+        } else if (dist < 4) {
+            document.getElementById("dica").innerText = "🔥 Quente!";
+        } else {
+            document.getElementById("dica").innerText = "❄️ Frio!";
+        }
+
+if(somAtivo) somErro.play();
+
+// 💀 rugido perto
+if(dist<=1.5 && somAtivo){
+somRugidoProximo.currentTime=0;
+somRugidoProximo.play();
+}
+
+// suspense última tentativa
+if(tentativas===1 && somAtivo){
+suspense.play();
+if(musicaAtual) fadeAudio(musicaAtual,0.1,400);
+fadeAudio(suspense,0.6,400);
+}
+
+        if (tentativas === 0) {
+            revelar();
+            alert("💀 Você perdeu!");
+            jogoAtivo = false;
+        }
+    }
+}
+
+function revelar() {
+    const cells = document.querySelectorAll(".cell");
+    cells[posicaoDragao].innerHTML = "<img src='dragao.png' class='dragao'>";
+}
+
+// START
+function startGame() {
+    tentativas = 3;
+    jogoAtivo = false;
+    document.getElementById("tentativas").innerText = tentativas;
+    document.getElementById("dica").innerText = "";
+    criarGrid();
+    mostrarDragao();
+    suspense.pause();
+    suspense.currentTime=0;
+    suspense.volume=0;
+    criarGrid();
+    tocarMusica();
+    mostrarDragao();
+}
+
+function mostrarRecompensa() {
+    const screen = document.getElementById("rewardScreen");
+    const item = document.getElementById("rewardItem");
+    const text = document.getElementById("rewardText");
+
+    let recompensa = {};
+
+    if (modoAtual === "facil") {
+        recompensa = { nome: "Comida Básica", icon: "🍞", classe: "comum" };
+    } else if (modoAtual === "medio") {
+        recompensa = { nome: "Carne Fresca", icon: "🍖", classe: "raro" };
+    } else if (modoAtual === "dificil") {
+        recompensa = { nome: "Banquete do Dragão", icon: "🍗", classe: "epico" };
+    } else {
+        recompensa = { nome: "Essência Flamejante", icon: "🔥", classe: "lendario" };
+    }
+
+    item.className = recompensa.classe;
+    item.innerHTML = recompensa.icon;
+    text.innerText = "Você ganhou: " + recompensa.nome;
+
+    screen.style.display = "flex";
+}
+
+function fecharReward() {
+    document.getElementById("rewardScreen").style.display = "none";
+}
+</script>
+
+</body>
+</html>
+_________________________________________
